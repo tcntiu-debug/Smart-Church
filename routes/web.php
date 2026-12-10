@@ -35,6 +35,7 @@ use App\Http\Controllers\AttendanceAnalysisController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\OutreachController;
+use App\Http\Controllers\AdminOutreachController;
 
 // ============================================================
 // PUBLIC ROUTES (No authentication required)
@@ -355,6 +356,10 @@ Route::middleware(['auth', 'profile.complete'])->group(function () {
 
     // Admin First Timer
     Route::get('/fview', [AdminFirstTimerController::class, 'index'])->name('admin.first-timers');
+    // Admin Console -> "Convert Data": the converts captured with the dashboard
+    // Register Convert form, with the member who captured each one. The
+    // controller re-checks the Super User / Admin gate.
+    Route::get('/outreach-data', [AdminOutreachController::class, 'index'])->name('admin.outreach-data');
     Route::get('/fviewupdate', [AdminFirstTimerController::class, 'updates'])->name('admin.first-timers-update');
     Route::get('/fthangout', [AdminFirstTimerController::class, 'hangout'])->name('admin.hangout');
     Route::get('/fthangout/data', [AdminFirstTimerController::class, 'getHangoutData'])->name('admin.hangout.data');

@@ -191,6 +191,7 @@ $hasCelebrations = \Illuminate\Support\Facades\Route::has('birthdays.celebration
       </a>
       <ul id="admin_console_1" class="collapse">
         <li><a href="{{ url('/fviewupdate') }}">First Timers Update</a></li>
+        <li><a href="{{ url('/outreach-data') }}">Convert Data</a></li>
         <li><a href="{{ url('/mview') }}">Member View</a></li>
         <li><a href="{{ url('/mregister') }}">Member Register</a></li>
         <li><a href="{{ url('/prayer-suggestion-list') }}">Prayer/Suggestion</a></li>

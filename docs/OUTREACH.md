@@ -56,6 +56,42 @@ The table is also registered in `App\Console\Commands\SyncSchema` — the SFTP-o
 deploy pipeline has no shell to run `php artisan migrate`, so
 `php artisan app:sync-schema` (run by `app:post-deploy`) creates it.
 
+## Admin Console → Convert Data (`/outreach-data`)
+
+`AdminOutreachController::index()` renders
+`resources/views/admin/outreach-data.blade.php`, laid out like the First Timer
+View (`/fview`): the same `ms-panel`, the same search box + Start / End date
+filters, server-side pagination (50 per page) and a client-side **Download CSV**.
+
+| Column | Column on `outreaches` |
+| --- | --- |
+| No. | row number across pages |
+| Date | `evangelism_date` |
+| Location | `outreach_location` |
+| Person Contacted | `contact_name` |
+| Phone | `contact_phone` |
+| Response | `response_category`, as a coloured badge (`response_label`) |
+| Area / Address | `contact_address` |
+| Other Information | `additional_information` (truncated; opens the detail modal) |
+| Captured By | `church_member_name` |
+| Captured By Phone | `church_member_phone` |
+| Captured On | `created_at` |
+| Action | **View** — one modal filled from the row's `data-convert` JSON |
+
+Filters: **Search** (person, phone, address, location, other information and the
+capturing member - it submits itself once typing pauses), **Start Date** /
+**End Date** on the date of the outreach (one date alone reads as "from" / "up
+to"; both make a window), **Response** and **Captured By** dropdowns (the latter
+only lists members who actually captured a convert). Nothing is hidden by
+default - the whole list is shown until a filter is used.
+
+The page is gated to **Super User / Admin** exactly like `/fview` (everybody
+else is redirected to `/mytask` with "Access Denied"), and Admins still get the
+campus filter - inert in single campus mode.
+
+`AdminConsole → Convert Data` in the sidebar points at it
+(`resources/views/partials/nav.blade.php`).
+
 ## Showing the data
 
 After a successful capture the controller flashes a green message and answers

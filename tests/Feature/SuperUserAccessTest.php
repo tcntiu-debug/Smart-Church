@@ -121,6 +121,8 @@ class SuperUserAccessTest extends TestCase
         $rows = [
             '/weeklist', '/birthdays', '/birthdays/status', '/mview', '/mregister',
             '/fviewupdate', '/prayer-suggestion-list', '/airtime_admin', '/aoverview',
+            // Admin Console -> Convert Data (evangelism / outreach list).
+            '/outreach-data',
             '/setting', '/etask', '/group', '/config-departments', '/config-community',
             '/admin-marketplace', '/manage-resources', '/report-barcharts',
             '/report-piecharts', '/department-view', '/attendance-analysis', '/map-view',
