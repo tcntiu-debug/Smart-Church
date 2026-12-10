@@ -7,6 +7,7 @@ use App\Models\Outreach;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /**
@@ -22,21 +23,34 @@ class OutreachController extends Controller
 {
     /**
      * The form, plus the converts this member already captured.
+     *
+     * The pipeline is SFTP-only and cannot run artisan on the server, so the
+     * `outreaches` table is created by `php artisan app:sync-schema` (the daily
+     * 03:20 cron, or a hand run in cPanel Terminal). A page opened between the
+     * upload and that run used to answer 500 - "Base table or view not found" -
+     * so the read is guarded the same way as the notification bell in
+     * AppServiceProvider: the page still renders, says the register is not ready,
+     * and the submit button stays disabled instead of failing on POST.
      */
     public function index()
     {
         $member = Auth::user();
 
-        $captures = Outreach::query()
-            ->where('church_member_id', $member->tiu_member_id ?? 0)
-            ->orderByDesc('evangelism_date')
-            ->orderByDesc('id')
-            ->limit(10)
-            ->get();
+        $schemaReady = Schema::hasTable('outreaches');
+
+        $captures = $schemaReady
+            ? Outreach::query()
+                ->where('church_member_id', $member->tiu_member_id ?? 0)
+                ->orderByDesc('evangelism_date')
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get()
+            : collect();
 
         return view('outreach.register', [
             'responseCategories' => Outreach::RESPONSE_CATEGORIES,
             'captures' => $captures,
+            'schemaReady' => $schemaReady,
             'capturedByName' => $this->memberName($member),
             'capturedByPhone' => $member->phone_number ?? '',
         ]);
@@ -62,6 +76,19 @@ class OutreachController extends Controller
         }
 
         try {
+            if (! Schema::hasTable('outreaches')) {
+                // Same window as index(): the table is created by
+                // `app:sync-schema`, so say that instead of throwing a SQL error.
+                Log::warning('Outreach - convert not saved: the outreaches table does not exist yet.');
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The outreach register is not ready on this server yet '
+                        . '(the outreaches table has not been created). '
+                        . 'An administrator needs to run php artisan app:sync-schema once.',
+                ], 503);
+            }
+
             $validated = $request->validate([
                 'evangelism_date' => 'required|date',
                 'outreach_location' => 'required|string|max:255',
@@ -114,6 +141,16 @@ class OutreachController extends Controller
                     return implode(' ', $errors);
                 }, $ve->errors())),
             ], 422);
+        } catch (\Illuminate\Database\QueryException $e) {
+            // A schema problem (a column this deploy does not have yet) is the
+            // log's business, not the member's: the raw SQL never reaches the page.
+            Log::error('Outreach - database error while saving: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'The convert could not be saved because the outreach table is not ready. '
+                    . 'Please ask an administrator to run php artisan app:sync-schema, then try again.',
+            ], 500);
         } catch (\Exception $e) {
             Log::error('Outreach registration error: ' . $e->getMessage(), [
                 'file' => $e->getFile(),

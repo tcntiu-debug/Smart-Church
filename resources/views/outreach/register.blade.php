@@ -11,6 +11,18 @@
                 @csrf
                 <div id="error-message" class="alert alert-danger" style="display:none;"></div>
 
+                {{-- The deploy creates `outreaches` through `app:sync-schema`; until
+                     that has run the page still renders (OutreachController::index)
+                     but nothing can be saved, so say why and disable the button. --}}
+                @if(! $schemaReady)
+                <div class="alert alert-warning" id="schema-not-ready">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>The outreach register is not ready on this server yet.</strong>
+                    The <code>outreaches</code> table has not been created, so converts cannot be saved.
+                    An administrator needs to run <code>php artisan app:sync-schema</code> once.
+                </div>
+                @endif
+
                 {{-- The church member capturing the convert. The form does not ask
                      for these two: OutreachController::store() writes them from the
                      signed-in member, so a convert is always credited to whoever
@@ -80,7 +92,7 @@
                     </div>
                 </div>
 
-                <button type="submit" id="submit-btn" class="btn btn-primary w-100 mt-3">
+                <button type="submit" id="submit-btn" class="btn btn-primary w-100 mt-3" @if(! $schemaReady) disabled @endif>
                     <span id="loading-spinner" style="display:none;"><i class="fas fa-spinner fa-spin"></i> Registering...</span>
                     <span id="btn-text">SUBMIT</span>
                 </button>
