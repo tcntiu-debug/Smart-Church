@@ -333,6 +333,15 @@
         <span class="action-icon">📝</span>
         <span class="action-title">Register First Timer</span>
     </a>
+    {{-- Evangelism / outreach: one row per person contacted, in `outreaches`.
+         The member's own name and number are stamped from the session, so the
+         form only asks about the convert (OutreachController). url() and not
+         route(): the row next to it is built the same way, and a route cache
+         baked before /outreach existed must not take the dashboard down. --}}
+    <a href="{{ url('/outreach') }}" class="action-card">
+        <span class="action-icon">🕊️</span>
+        <span class="action-title">Register Convert</span>
+    </a>
     <a href="{{ route('child-ceremony.index') }}" class="action-card">
         <span class="action-icon">🍼</span>
         <span class="action-title">Child Ceremony</span>

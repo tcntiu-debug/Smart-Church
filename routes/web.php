@@ -34,6 +34,7 @@ use App\Http\Controllers\MapController;
 use App\Http\Controllers\AttendanceAnalysisController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\OutreachController;
 
 // ============================================================
 // PUBLIC ROUTES (No authentication required)
@@ -246,6 +247,12 @@ Route::middleware(['auth', 'profile.complete'])->group(function () {
     // First Timer
     Route::get('/ft-register', [FirstTimerController::class, 'index'])->name('first-timer.index');
     Route::post('/ft-register', [FirstTimerController::class, 'store'])->name('first-timer.store');
+
+    // Outreach / Evangelism - "Register Convert" (the dashboard card of the same
+    // name posts here). The church member's own name and number are not typed on
+    // the form: OutreachController::store() reads them from the signed-in member.
+    Route::get('/outreach', [OutreachController::class, 'index'])->name('outreach.index');
+    Route::post('/outreach', [OutreachController::class, 'store'])->name('outreach.store');
 
     // ========== MEMBER MANAGEMENT (Admin Only) ==========
     // Admin registration routes (require login)

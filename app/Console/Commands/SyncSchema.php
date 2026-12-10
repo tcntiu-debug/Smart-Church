@@ -46,6 +46,9 @@ class SyncSchema extends Command
         // finds its table already present and only records the migration once.
         'push_subscriptions' => 'database/migrations/2026_10_22_000001_create_push_subscriptions_and_messages_tables.php',
         'push_messages' => 'database/migrations/2026_10_22_000001_create_push_subscriptions_and_messages_tables.php',
+        // Evangelism / outreach: one row per person a member spoke to
+        // ("Register Convert" on the dashboard and under Tracking-Integration).
+        'outreaches' => 'database/migrations/2026_12_08_000001_create_outreaches_table.php',
     ];
 
     /**

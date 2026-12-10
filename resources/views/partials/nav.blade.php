@@ -145,6 +145,7 @@ $hasCelebrations = \Illuminate\Support\Facades\Route::has('birthdays.celebration
       <ul id="tracking_integration" class="collapse">
         <li><a href="{{ route('my-tasks.index') }}">My Task</a></li>
         <li><a href="{{ url('/ft-register') }}">Register First Timer</a></li>
+        <li><a href="{{ url('/outreach') }}">Register Convert</a></li>
         <li class="menu-item">
           <a href="#" id="airtimeTopupBtn">
             <span>Airtime Topup</span>
