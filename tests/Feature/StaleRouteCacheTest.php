@@ -199,6 +199,29 @@ class StaleRouteCacheTest extends TestCase
     }
 
     /**
+     * Download CSV on /fview links to /fview/export, a route the same release
+     * added. A route cache baked before that release makes
+     * route('admin.first-timers.export') throw RouteNotFoundException, and
+     * because the name sits on that one page /fview answered 500 on production
+     * while every other page stayed up - it read as a broken First Timer View,
+     * not a stale deploy. The page has to lose the button, not itself.
+     */
+    public function test_the_first_timer_view_loses_the_download_button_not_the_page()
+    {
+        $this->forgetRoute('admin.first-timers.export');
+        $this->viewer('Super User');
+
+        $response = $this->get('/fview');
+
+        $response->assertOk();
+        $response->assertDontSee('/fview/export', false);
+
+        // The table and its filters are still rendered.
+        $response->assertSee('FIRST TIMERS RECORD', false);
+        $response->assertSee('Start Date', false);
+    }
+
+    /**
      * The activation routes arrived in the "member verification" release, and
      * the login page links to the resend page by name. A cache baked before
      * that release makes route('member.verification.notice') throw

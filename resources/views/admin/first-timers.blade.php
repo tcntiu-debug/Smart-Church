@@ -1,6 +1,16 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    // /fview/export arrived with the Download CSV fix. A route cache baked
+    // before it (bootstrap/cache/routes-*.php is written once and read by every
+    // request) makes route('admin.first-timers.export') throw
+    // RouteNotFoundException and turns /fview into a 500 while the rest of the
+    // app keeps working - so ask first and drop the button instead. Same guard
+    // as /weeklist and the sidebar: see "Deploy order: new routes and the route
+    // cache" in docs/CPANEL-DEPLOYMENT.md.
+    $hasCsvExport = \Illuminate\Support\Facades\Route::has('admin.first-timers.export');
+@endphp
 @if ($errors->any())
     <div class="alert alert-danger">
         <ul class="mb-0">
@@ -17,15 +27,17 @@
     </div>
     <div class="ms-panel-body">
         <div class="d-flex flex-wrap align-items-center mb-3 gap-2">
-            <a id="download-csv"
-               class="btn btn-primary"
-               href="{{ route('admin.first-timers.export', array_filter([
-                   'start_date' => $startDate,
-                   'end_date' => $endDate,
-                   'gender_filter' => $genderFilter,
-                   'search' => $search,
-               ], function ($value) { return $value !== null && $value !== ''; })) }}"
-               data-export-url="{{ route('admin.first-timers.export') }}">Download CSV</a>
+            @if ($hasCsvExport)
+                <a id="download-csv"
+                   class="btn btn-primary"
+                   href="{{ route('admin.first-timers.export', array_filter([
+                       'start_date' => $startDate,
+                       'end_date' => $endDate,
+                       'gender_filter' => $genderFilter,
+                       'search' => $search,
+                   ], function ($value) { return $value !== null && $value !== ''; })) }}"
+                   data-export-url="{{ route('admin.first-timers.export') }}">Download CSV</a>
+            @endif
             <form id="ft-filter-form" class="d-flex flex-wrap align-items-start" method="GET" action="{{ route('admin.first-timers') }}">
                 <div class="col-md-4">
                     <label for="search" class="form-label">Search</label>
