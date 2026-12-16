@@ -356,6 +356,9 @@ Route::middleware(['auth', 'profile.complete'])->group(function () {
 
     // Admin First Timer
     Route::get('/fview', [AdminFirstTimerController::class, 'index'])->name('admin.first-timers');
+    // Download CSV for the date range / filters selected on /fview. Built server
+    // side so the file holds every matching record, not just the page on screen.
+    Route::get('/fview/export', [AdminFirstTimerController::class, 'exportCsv'])->name('admin.first-timers.export');
     // Admin Console -> "Convert Data": the converts captured with the dashboard
     // Register Convert form, with the member who captured each one. The
     // controller re-checks the Super User / Admin gate.

@@ -38,14 +38,6 @@ class AdminFirstTimerController extends Controller
 
         $dayLimit = DB::table('first_time_view_limit')->value('data_limit') ?? 60;
 
-        // Get church type for filtering
-        $churchTypeId = session('church_type_id', '');
-        $churchTypeName = '';
-        if (!empty($churchTypeId)) {
-            $ct = DB::table('church_type')->find($churchTypeId);
-            $churchTypeName = $ct->church_type_name ?? '';
-        }
-
         // Filters
         $startDate = $request->get('start_date');
         $endDate = $request->get('end_date');
@@ -58,6 +50,132 @@ class AdminFirstTimerController extends Controller
             ->orderBy('dept_name', 'asc')
             ->pluck('dept_name')
             ->toArray();
+
+        // One query builder serves the table and the CSV download, so the two
+        // can never disagree about what the selected filters mean.
+        $firstTimers = $this->firstTimersQuery($request, $memberRole, $userCampusId, $dayLimit)
+            ->orderBy('ft.register_date', 'desc')
+            ->paginate(50);
+
+        return view('admin.first-timers', compact(
+            'firstTimers',
+            'departments',
+            'startDate',
+            'endDate',
+            'genderFilter',
+            'search',
+            'dayLimit'
+        ));
+    }
+
+    /**
+     * ====================================================================
+     * /fview/export — Download CSV for the whole filtered range
+     * ====================================================================
+     * The Download CSV button used to serialize the table that was on screen,
+     * so the file only ever held the 50 rows of the current page: pick a year
+     * of records and get 50 lines. The export now runs the same query as the
+     * page (date range, search, gender, church type and campus) and ignores
+     * pagination entirely - every matching record in the range is written.
+     *
+     * The columns are the ones the table's Download CSV used to carry, minus
+     * the link-only columns (View, Hangout, Action, Last Comment).
+     */
+    public function exportCsv(Request $request)
+    {
+        $user = Auth::user();
+        $memberRole = $user->member_role ?? '';
+        $userCampusId = $user->campus_id ?? session('campus_id', 0);
+
+        // Same gate as index(): the file carries the same data as the page.
+        if (!in_array($memberRole, ['Super User', 'Admin'])) {
+            return redirect('/mytask')->with('error', 'Access Denied');
+        }
+
+        $dayLimit = DB::table('first_time_view_limit')->value('data_limit') ?? 60;
+
+        // cursor() walks the result instead of loading it, so a wide date
+        // range cannot exhaust memory. first_timer_id breaks the ties on the
+        // timestamp so the order is stable from one download to the next.
+        $rows = $this->firstTimersQuery($request, $memberRole, $userCampusId, $dayLimit)
+            ->orderBy('ft.register_date', 'desc')
+            ->orderBy('ft.first_timer_id', 'desc')
+            ->cursor();
+
+        $filename = 'first_timers_export_' . date('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+
+            // UTF-8 BOM so Excel opens the file with the right encoding.
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, [
+                'No.', 'Name', 'Phone', 'Email', 'Address', 'Gender', 'Age',
+                'Occupation', 'Guest Type', 'Church Type', 'Campus', 'Status',
+                'Register Date', 'Guide', 'Marital Status', 'How Did You Hear',
+                'Born Again', 'Water Baptism', 'Holy Ghost Baptism',
+            ], ',', '"', '');
+
+            $number = 0;
+
+            foreach ($rows as $ft) {
+                $number++;
+
+                fputcsv($out, [
+                    $number,
+                    trim(($ft->first_name ?? '') . ' ' . ($ft->last_name ?? '')),
+                    $ft->phone_number,
+                    $ft->email,
+                    $ft->address,
+                    $ft->gender,
+                    $ft->age,
+                    $ft->occupation,
+                    $ft->attendant_type,
+                    $ft->church_type_name,
+                    $ft->campus_name,
+                    $ft->status,
+                    $ft->register_date ? \Carbon\Carbon::parse($ft->register_date)->format('M d, Y h:i A') : '',
+                    $ft->guide_name,
+                    $ft->marital_status,
+                    $ft->how_did_you_hear,
+                    $ft->born_again,
+                    $ft->water_baptism,
+                    $ft->holy_ghost_baptism,
+                ], ',', '"', '');
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
+
+    /**
+     * The rows /fview lists - and the rows its Download CSV writes.
+     *
+     * Shared so the table and the file can never drift apart: the date window
+     * (or the default "recent records" window while browsing), the gender
+     * filter, the search, the church type and the campus are all decided here.
+     * The caller only orders, then either paginates (the page) or walks the
+     * whole result (the export).
+     */
+    private function firstTimersQuery(Request $request, $memberRole, $userCampusId, $dayLimit)
+    {
+        // Get church type for filtering
+        $churchTypeId = session('church_type_id', '');
+        $churchTypeName = '';
+        if (!empty($churchTypeId)) {
+            $ct = DB::table('church_type')->find($churchTypeId);
+            $churchTypeName = $ct->church_type_name ?? '';
+        }
+
+        $startDate = $request->get('start_date');
+        $endDate = $request->get('end_date');
+        $genderFilter = $request->get('gender_filter');
+        $search = trim((string) $request->get('search', ''));
 
         // Build query with attendance count subquery
         $attendanceSub = DB::table('first_timer_hangout')
@@ -125,18 +243,9 @@ class AdminFirstTimerController extends Controller
             $query->forCurrentCampus('ft.campus_id', $userCampusId);
         }
 
-        $firstTimers = $query->orderBy('ft.register_date', 'desc')->paginate(50);
-
-        return view('admin.first-timers', compact(
-            'firstTimers',
-            'departments',
-            'startDate',
-            'endDate',
-            'genderFilter',
-            'search',
-            'dayLimit'
-        ));
+        return $query;
     }
+
 
     /**
      * ====================================================================

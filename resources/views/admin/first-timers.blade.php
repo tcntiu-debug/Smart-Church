@@ -17,7 +17,15 @@
     </div>
     <div class="ms-panel-body">
         <div class="d-flex flex-wrap align-items-center mb-3 gap-2">
-            <button id="download-csv" class="btn btn-primary">Download CSV</button>
+            <a id="download-csv"
+               class="btn btn-primary"
+               href="{{ route('admin.first-timers.export', array_filter([
+                   'start_date' => $startDate,
+                   'end_date' => $endDate,
+                   'gender_filter' => $genderFilter,
+                   'search' => $search,
+               ], function ($value) { return $value !== null && $value !== ''; })) }}"
+               data-export-url="{{ route('admin.first-timers.export') }}">Download CSV</a>
             <form id="ft-filter-form" class="d-flex flex-wrap align-items-start" method="GET" action="{{ route('admin.first-timers') }}">
                 <div class="col-md-4">
                     <label for="search" class="form-label">Search</label>
@@ -424,51 +432,17 @@
         }
 
         // ========== DOWNLOAD CSV ==========
-        $('#download-csv').on('click', function() {
-            const escapeCsvCell = function(cellData) {
-                if (cellData === null || cellData === undefined) return '';
-                let cellText = cellData.toString().trim();
-                if (cellText.search(/("|,|\n)/g) >= 0) {
-                    cellText = '"' + cellText.replace(/"/g, '""') + '"';
-                }
-                return cellText;
-            };
+        // The file is built server side from the selected filters, so it holds
+        // every matching record in the date range - not just the 50 rows on
+        // the current page. The link is rebuilt from the filter form as it is
+        // right now, so a date range that has been picked but not yet filtered
+        // is still honoured.
+        $('#download-csv').on('click', function(e) {
+            var params = $filterForm.serialize();
 
-            let csvRows = [];
-            const headersToExclude = ['Action', 'Last Comment', 'View', 'Hangout'];
-            const headers = [];
-            $('#order-listing thead tr th').each(function() {
-                const headerText = $(this).text().trim();
-                if (!headersToExclude.includes(headerText)) {
-                    headers.push(escapeCsvCell(headerText));
-                }
-            });
-            csvRows.push(headers.join(','));
-
-            $('#order-listing tbody tr').each(function() {
-                const rowData = [];
-                $(this).find('td, th').each(function(index) {
-                    const headerText = $('#order-listing thead tr th').eq(index).text().trim();
-                    if (!headersToExclude.includes(headerText)) {
-                        rowData.push(escapeCsvCell($(this).text().trim()));
-                    }
-                });
-                csvRows.push(rowData.join(','));
-            });
-
-            const csvString = csvRows.join('\n');
-            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            if (link.download !== undefined) {
-                const url = URL.createObjectURL(blob);
-                const today = new Date().toISOString().slice(0, 10);
-                const filename = `first_timers_export_${today}.csv`;
-                link.setAttribute('href', url);
-                link.setAttribute('download', filename);
-                link.style.visibility = 'hidden';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+            if (params) {
+                e.preventDefault();
+                window.location.href = $(this).data('export-url') + '?' + params;
             }
         });
 
